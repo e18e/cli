@@ -53,7 +53,7 @@
     "fast-wrap-ansi": "^0.2.2",
     "fdir": "^6.5.0",
     "gunshi": "^0.37.3",
-    "lockparse": "^0.5.2",
+    "lockparse": "^0.5.3",
     "module-replacements": "^3.4.0",
     "module-replacements-codemods": "^2.0.1",
     "obug": "^3.0.0",
