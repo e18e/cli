@@ -50,7 +50,7 @@
     "@e18e/web-features-codemods": "^0.3.0",
     "core-js-compat": "^3.51.0",
     "enginematch": "^0.2.0",
-    "fast-wrap-ansi": "^0.2.2",
+    "fast-wrap-ansi": "^0.2.4",
     "fdir": "^6.5.0",
     "gunshi": "^0.37.3",
     "lockparse": "^0.5.3",
