@@ -9,7 +9,6 @@ Analyzes a package using several built-in checks:
 - **Syntax replacements**: scans your source files for code patterns that can be rewritten using newer, built-in web features (via `@e18e/web-features-codemods`).
 - **core-js**: flags broad `core-js` imports and individual polyfills that are unnecessary for your declared Node.js engine range.
 - **Dependency summary**: summary of dependency stats such as install size, direct-dependency counts, and more.
-- **Duplicate dependencies**: detect dependencies that are included multiple times in the dependency tree, which can lead to larger bundle sizes and potential version conflicts.
 
 ## Prerequisites
 
