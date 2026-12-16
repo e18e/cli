@@ -7,6 +7,12 @@ import {report} from '../index.js';
 import {enableDebug} from '../logger.js';
 import {wrapAnsi} from 'fast-wrap-ansi';
 import {parseCategories} from '../categories.js';
+import {LocalFileSystem} from '../local-file-system.js';
+import {
+  detectLockfile,
+  getPackageJson,
+  supportedLockfiles
+} from '../utils/package-json.js';
 import type {Message} from '../types.js';
 
 function formatBytes(bytes: number) {
@@ -44,6 +50,16 @@ function messagesAtOrAboveSeverityThreshold(
   thresholdRank: number
 ): Message[] {
   return messages.filter((m) => messageSeverityRank(m) >= thresholdRank);
+}
+
+async function validateProjectRoot(root: string): Promise<string | undefined> {
+  if (!(await getPackageJson(new LocalFileSystem(root)))) {
+    return `No valid package.json found in ${root}. Please run this command in a project directory.`;
+  }
+  if (!detectLockfile(root)) {
+    return `No lockfile found in ${root}. Supported lockfiles: ${supportedLockfiles.join(', ')}.`;
+  }
+  return undefined;
 }
 
 export async function run(ctx: CommandContext<typeof meta>) {
@@ -98,6 +114,16 @@ export async function run(ctx: CommandContext<typeof meta>) {
     }
 
     root = providedPath;
+  }
+
+  const rootValidationError = await validateProjectRoot(root ?? process.cwd());
+  if (rootValidationError) {
+    if (jsonOutput) {
+      process.stderr.write(`Error: ${rootValidationError}\n`);
+    } else {
+      prompts.cancel(`Error: ${rootValidationError}`);
+    }
+    process.exit(1);
   }
 
   const customManifests = ctx.values['manifest'];

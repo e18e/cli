@@ -135,6 +135,55 @@ describe('analyze exit codes', () => {
     expect(code).toBe(1);
   });
 
+  describe('outside of a project', () => {
+    let emptyDir: string;
+
+    beforeAll(async () => {
+      emptyDir = await createTempDir();
+    });
+
+    afterAll(async () => {
+      await cleanupTempDir(emptyDir);
+    });
+
+    it('exits 1 without a stack trace when there is no package.json', async () => {
+      const {stdout, stderr, code} = await runCliProcess(['analyze'], emptyDir);
+      expect(code).toBe(1);
+      expect(stdout).toContain('No valid package.json found');
+      expect(stderr).toBe('');
+    });
+
+    it('checks the given directory', async () => {
+      const {stdout, code} = await runCliProcess(
+        ['analyze', emptyDir],
+        tempDir
+      );
+      expect(code).toBe(1);
+      expect(stdout).toContain(`No valid package.json found in ${emptyDir}`);
+    });
+
+    it('keeps stdout empty with --json', async () => {
+      const {stdout, stderr, code} = await runCliProcess(
+        ['analyze', '--json'],
+        emptyDir
+      );
+      expect(code).toBe(1);
+      expect(stdout).toBe('');
+      expect(stderr).toMatch(/^Error: No valid package\.json found.*\n$/);
+    });
+
+    it('exits 1 without a stack trace when there is no lockfile', async () => {
+      await fs.writeFile(
+        path.join(emptyDir, 'package.json'),
+        JSON.stringify({name: 'no-lockfile', version: '1.0.0'})
+      );
+      const {stdout, stderr, code} = await runCliProcess(['analyze'], emptyDir);
+      expect(code).toBe(1);
+      expect(stdout).toContain('No lockfile found');
+      expect(stderr).toBe('');
+    });
+  });
+
   it('exits 0 with --log-level=debug', async () => {
     const {code} = await runCliProcess(
       ['analyze', '--log-level=debug'],
