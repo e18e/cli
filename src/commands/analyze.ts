@@ -52,7 +52,7 @@ function messagesAtOrAboveSeverityThreshold(
   return messages.filter((m) => messageSeverityRank(m) >= thresholdRank);
 }
 
-async function getProjectError(root: string): Promise<string | undefined> {
+async function validateProjectRoot(root: string): Promise<string | undefined> {
   if (!(await getPackageJson(new LocalFileSystem(root)))) {
     return `No valid package.json found in ${root}. Please run this command in a project directory.`;
   }
@@ -116,12 +116,12 @@ export async function run(ctx: CommandContext<typeof meta>) {
     root = providedPath;
   }
 
-  const projectError = await getProjectError(root ?? process.cwd());
-  if (projectError) {
+  const rootValidationError = await validateProjectRoot(root ?? process.cwd());
+  if (rootValidationError) {
     if (jsonOutput) {
-      process.stderr.write(`Error: ${projectError}\n`);
+      process.stderr.write(`Error: ${rootValidationError}\n`);
     } else {
-      prompts.cancel(`Error: ${projectError}`);
+      prompts.cancel(`Error: ${rootValidationError}`);
     }
     process.exit(1);
   }
