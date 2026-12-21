@@ -92,7 +92,8 @@ export async function run(ctx: CommandContext<typeof meta>) {
     } else {
       prompts.cancel(descriptiveMessage);
     }
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 
   // Path can be a directory (analyze project)
@@ -110,7 +111,8 @@ export async function run(ctx: CommandContext<typeof meta>) {
       } else {
         prompts.cancel(`Path must be a directory: ${providedPath}`);
       }
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
 
     root = providedPath;
@@ -123,7 +125,8 @@ export async function run(ctx: CommandContext<typeof meta>) {
     } else {
       prompts.cancel(`Error: ${rootValidationError}`);
     }
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 
   const customManifests = ctx.values['manifest'];
@@ -318,6 +321,6 @@ export async function run(ctx: CommandContext<typeof meta>) {
 
   // Exit with non-zero when messages meet the fail threshold (--log-level)
   if (hasFailingMessages) {
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
