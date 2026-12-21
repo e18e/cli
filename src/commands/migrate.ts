@@ -41,7 +41,8 @@ export async function run(ctx: CommandContext<typeof meta>) {
     prompts.cancel(
       'Error: No package.json found in the current directory. Please run this command in a project directory.'
     );
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 
   const dependencies = {

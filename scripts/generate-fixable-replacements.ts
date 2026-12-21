@@ -58,5 +58,5 @@ async function generateFixableReplacements() {
 
 generateFixableReplacements().catch((error) => {
   console.error('Failed to generate fixable replacements:', error);
-  process.exit(1);
+  process.exitCode = 1;
 });
