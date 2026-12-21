@@ -32,6 +32,10 @@ const subCommands = new Map<string, LazyCommand<any>>([
 const args = process.argv.slice(2);
 const isJsonMode = args[0] === 'analyze' && args.includes('--json');
 
+process.stdout.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code !== 'EPIPE') throw err;
+});
+
 cli(args, defaultCommand, {
   name: 'cli',
   version,
