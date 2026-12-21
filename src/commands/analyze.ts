@@ -156,7 +156,7 @@ export async function run(ctx: CommandContext<typeof meta>) {
       JSON.stringify({stats, messages: visibleMessages}, null, 2) + '\n'
     );
     if (hasFailingMessages) {
-      process.exit(1);
+      process.exitCode = 1;
     }
     return;
   }
