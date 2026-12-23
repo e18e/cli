@@ -1,4 +1,12 @@
-import {describe, it, expect, beforeAll, afterAll} from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  beforeEach,
+  afterEach
+} from 'vitest';
 import {spawn} from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs/promises';
@@ -448,5 +456,57 @@ describe('migrate --all', () => {
     expect(code).toBe(0);
     expect(output).toContain('Migration complete');
     expect(output).toContain('0 files migrated');
+  });
+});
+
+describe('migrate with several packages', () => {
+  let projectDir: string;
+
+  beforeEach(async () => {
+    projectDir = await createTempDir();
+    await createTestPackage(projectDir, {
+      name: 'several-packages',
+      version: '1.0.0',
+      type: 'module',
+      dependencies: {chalk: '^4.0.0', 'is-odd': '^3.0.0'}
+    });
+    await fs.writeFile(
+      path.join(projectDir, 'both.js'),
+      `import chalk from 'chalk';\nimport isOdd from 'is-odd';\n\nconsole.log(chalk.red('hi'), isOdd(3));\n`
+    );
+    await fs.writeFile(
+      path.join(projectDir, 'only-chalk.js'),
+      `import chalk from 'chalk';\n\nconsole.log(chalk.red('hi'));\n`
+    );
+    await fs.writeFile(
+      path.join(projectDir, 'only-is-odd.js'),
+      `import isOdd from 'is-odd';\n\nconsole.log(isOdd(3));\n`
+    );
+  });
+
+  afterEach(async () => {
+    await cleanupTempDir(projectDir);
+  });
+
+  it.each([
+    {args: ['chalk', 'is-odd']},
+    {args: ['is-odd', 'chalk']},
+    {args: ['--all']}
+  ])('keeps the changes of every package with $args', async ({args}) => {
+    const {code} = await runCliProcess(['migrate', ...args], projectDir);
+    expect(code).toBe(0);
+
+    const read = (name: string) =>
+      fs.readFile(path.join(projectDir, name), 'utf8');
+
+    const both = await read('both.js');
+    expect(both).toContain(`from 'picocolors'`);
+    expect(both).toContain(`console.log(pc.red('hi'), (3 % 2 !== 0));`);
+    expect(both).not.toContain('is-odd');
+
+    expect(await read('only-chalk.js')).toContain(`console.log(pc.red('hi'));`);
+    expect(await read('only-is-odd.js')).toContain(
+      'console.log((3 % 2 !== 0));'
+    );
   });
 });
