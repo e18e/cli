@@ -151,7 +151,7 @@ export async function run(ctx: CommandContext<typeof meta>) {
 
     log.message(`loading ${filename}`);
 
-    const source = await readFile(filename, 'utf8');
+    let source = await readFile(filename, 'utf8');
 
     let totalMigrations = 0;
 
@@ -165,7 +165,7 @@ export async function run(ctx: CommandContext<typeof meta>) {
 
       log.message(`migrating ${replacement.from} to ${replacement.to}`);
       // TODO (43081j): create the factory once and re-use it
-      const result = await replacement.factory({}).transform({
+      source = await replacement.factory({}).transform({
         file: {
           filename,
           source
@@ -173,7 +173,7 @@ export async function run(ctx: CommandContext<typeof meta>) {
       });
       log.message(`writing ${filename}`);
       if (!dryRun) {
-        await writeFile(filename, result, 'utf8');
+        await writeFile(filename, source, 'utf8');
       }
       totalMigrations++;
     }
