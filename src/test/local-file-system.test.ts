@@ -29,4 +29,29 @@ describe('LocalFileSystem', () => {
       expect(hasConfig).toBe(true);
     });
   });
+
+  describe('getInstallSize', () => {
+    let root: string;
+
+    beforeEach(async () => {
+      root = await fs.realpath(tempDir);
+    });
+
+    it('should count a file that is linked in .bin once', async () => {
+      const nodeModules = path.join(root, 'node_modules');
+      await fs.mkdir(path.join(nodeModules, '.bin'), {recursive: true});
+      await fs.mkdir(path.join(nodeModules, 'foo'));
+      await fs.writeFile(
+        path.join(nodeModules, 'foo', 'cli.js'),
+        'x'.repeat(100)
+      );
+      await fs.symlink(
+        path.join('..', 'foo', 'cli.js'),
+        path.join(nodeModules, '.bin', 'foo')
+      );
+
+      const fileSystem = new LocalFileSystem(root);
+      expect(await fileSystem.getInstallSize()).toBe(100);
+    });
+  });
 });
