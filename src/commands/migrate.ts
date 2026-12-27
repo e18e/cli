@@ -130,7 +130,7 @@ export async function run(ctx: CommandContext<typeof meta>) {
 
   const files = await glob(include, {
     cwd,
-    ignore: ['node_modules'],
+    ignore: ['**/node_modules/**'],
     absolute: true
   });
 
