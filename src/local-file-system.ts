@@ -39,7 +39,8 @@ export class LocalFileSystem implements FileSystem {
         .withFullPaths()
         .withSymlinks()
         .crawl(nodeModulesPath);
-      const files = await crawler.withPromise();
+      // links are resolved, so a linked file can be listed more than once
+      const files = new Set(await crawler.withPromise());
 
       for (const filePath of files) {
         if (normalizePath(filePath).endsWith('/package.json')) {
