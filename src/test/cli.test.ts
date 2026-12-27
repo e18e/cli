@@ -510,3 +510,45 @@ describe('migrate with several packages', () => {
     );
   });
 });
+
+describe('migrate in a monorepo', () => {
+  const source = `import chalk from 'chalk';\n\nconsole.log(chalk.red('hi'));\n`;
+  const ownFile = 'packages/a/index.js';
+  const installedFiles = [
+    'node_modules/dep/index.js',
+    'packages/a/node_modules/dep/index.js'
+  ];
+  let projectDir: string;
+
+  beforeEach(async () => {
+    projectDir = await createTempDir();
+    await createTestPackage(projectDir, {
+      name: 'monorepo',
+      version: '1.0.0',
+      type: 'module',
+      dependencies: {chalk: '^4.0.0'}
+    });
+    for (const file of [ownFile, ...installedFiles]) {
+      const filePath = path.join(projectDir, file);
+      await fs.mkdir(path.dirname(filePath), {recursive: true});
+      await fs.writeFile(filePath, source);
+    }
+  });
+
+  afterEach(async () => {
+    await cleanupTempDir(projectDir);
+  });
+
+  it('leaves files in nested node_modules alone', async () => {
+    const {code} = await runCliProcess(['migrate', 'chalk'], projectDir);
+    expect(code).toBe(0);
+
+    const read = (name: string) =>
+      fs.readFile(path.join(projectDir, name), 'utf8');
+
+    expect(await read(ownFile)).toContain(`from 'picocolors'`);
+    for (const file of installedFiles) {
+      expect(await read(file)).toBe(source);
+    }
+  });
+});
