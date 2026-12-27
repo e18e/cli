@@ -552,3 +552,50 @@ describe('migrate in a monorepo', () => {
     }
   });
 });
+
+describe('migrate with files that need no change', () => {
+  const usesChalk = `import chalk from 'chalk';\n\nconsole.log(chalk.red('hi'));\n`;
+  // the e with an accent is a single byte here, which is not valid UTF-8
+  const latin1 = Buffer.from('// caf\u00e9\nconsole.log(1);\n', 'latin1');
+  let projectDir: string;
+
+  beforeEach(async () => {
+    projectDir = await createTempDir();
+    await createTestPackage(projectDir, {
+      name: 'unchanged-files',
+      version: '1.0.0',
+      type: 'module',
+      dependencies: {chalk: '^4.0.0', 'is-odd': '^3.0.0'}
+    });
+    await fs.writeFile(path.join(projectDir, 'uses-chalk.js'), usesChalk);
+    await fs.writeFile(path.join(projectDir, 'latin1.js'), latin1);
+  });
+
+  afterEach(async () => {
+    await cleanupTempDir(projectDir);
+  });
+
+  it.each([{args: ['--all']}, {args: ['--all', '--dry-run']}])(
+    'counts only changed files with $args',
+    async ({args}) => {
+      const {stdout, code} = await runCliProcess(
+        ['migrate', ...args],
+        projectDir
+      );
+      expect(code).toBe(0);
+      expect(stdout).toContain('Migration complete - 1 files migrated.');
+      expect(stdout).toMatch(/uses-chalk\.js.*\(1 migrated\)/);
+      expect(stdout).toMatch(/latin1\.js.*\(0 migrated\)/);
+    }
+  );
+
+  it('does not write files without a change', async () => {
+    const {code} = await runCliProcess(['migrate', '--all'], projectDir);
+    expect(code).toBe(0);
+
+    const read = (name: string) => fs.readFile(path.join(projectDir, name));
+
+    expect((await read('uses-chalk.js')).toString()).toContain('picocolors');
+    expect(await read('latin1.js')).toEqual(latin1);
+  });
+});
