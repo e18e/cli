@@ -552,3 +552,54 @@ describe('migrate in a monorepo', () => {
     }
   });
 });
+
+describe('migrate with files that need no change', () => {
+  const usesChalk = `import chalk from 'chalk';\n\nconsole.log(chalk.red('hi'));\n`;
+  const unchanged = `console.log(1);\n`;
+  let projectDir: string;
+
+  beforeEach(async () => {
+    projectDir = await createTempDir();
+    await createTestPackage(projectDir, {
+      name: 'unchanged-files',
+      version: '1.0.0',
+      type: 'module',
+      dependencies: {chalk: '^4.0.0', 'is-odd': '^3.0.0'}
+    });
+    await fs.writeFile(path.join(projectDir, 'uses-chalk.js'), usesChalk);
+    await fs.writeFile(path.join(projectDir, 'unchanged.js'), unchanged);
+  });
+
+  afterEach(async () => {
+    await cleanupTempDir(projectDir);
+  });
+
+  it.each([{args: ['--all']}, {args: ['--all', '--dry-run']}])(
+    'counts only changed files with $args',
+    async ({args}) => {
+      const {stdout, code} = await runCliProcess(
+        ['migrate', ...args],
+        projectDir
+      );
+      expect(code).toBe(0);
+      expect(stdout).toContain('Migration complete - 1 files migrated.');
+      expect(stdout).toMatch(/uses-chalk\.js.*\(1 migrated\)/);
+      expect(stdout).toMatch(/unchanged\.js.*\(0 migrated\)/);
+    }
+  );
+
+  it('does not write files without a change', async () => {
+    const unchangedPath = path.join(projectDir, 'unchanged.js');
+    // backdate so a rewrite is visible even with coarse timestamps
+    const past = new Date('2020-01-01T00:00:00Z');
+    await fs.utimes(unchangedPath, past, past);
+
+    const {code} = await runCliProcess(['migrate', '--all'], projectDir);
+    expect(code).toBe(0);
+
+    expect((await fs.stat(unchangedPath)).mtimeMs).toBe(past.getTime());
+    expect(
+      await fs.readFile(path.join(projectDir, 'uses-chalk.js'), 'utf8')
+    ).toContain('picocolors');
+  });
+});

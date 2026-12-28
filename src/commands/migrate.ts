@@ -165,12 +165,16 @@ export async function run(ctx: CommandContext<typeof meta>) {
 
       log.message(`migrating ${replacement.from} to ${replacement.to}`);
       // TODO (43081j): create the factory once and re-use it
-      source = await replacement.factory({}).transform({
+      const migrated = await replacement.factory({}).transform({
         file: {
           filename,
           source
         }
       });
+      if (migrated === source) {
+        continue;
+      }
+      source = migrated;
       log.message(`writing ${filename}`);
       if (!dryRun) {
         await writeFile(filename, source, 'utf8');
