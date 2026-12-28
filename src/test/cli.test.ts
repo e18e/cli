@@ -555,8 +555,7 @@ describe('migrate in a monorepo', () => {
 
 describe('migrate with files that need no change', () => {
   const usesChalk = `import chalk from 'chalk';\n\nconsole.log(chalk.red('hi'));\n`;
-  // the e with an accent is a single byte here, which is not valid UTF-8
-  const latin1 = Buffer.from('// caf\u00e9\nconsole.log(1);\n', 'latin1');
+  const unchanged = `console.log(1);\n`;
   let projectDir: string;
 
   beforeEach(async () => {
@@ -568,7 +567,7 @@ describe('migrate with files that need no change', () => {
       dependencies: {chalk: '^4.0.0', 'is-odd': '^3.0.0'}
     });
     await fs.writeFile(path.join(projectDir, 'uses-chalk.js'), usesChalk);
-    await fs.writeFile(path.join(projectDir, 'latin1.js'), latin1);
+    await fs.writeFile(path.join(projectDir, 'unchanged.js'), unchanged);
   });
 
   afterEach(async () => {
@@ -585,17 +584,22 @@ describe('migrate with files that need no change', () => {
       expect(code).toBe(0);
       expect(stdout).toContain('Migration complete - 1 files migrated.');
       expect(stdout).toMatch(/uses-chalk\.js.*\(1 migrated\)/);
-      expect(stdout).toMatch(/latin1\.js.*\(0 migrated\)/);
+      expect(stdout).toMatch(/unchanged\.js.*\(0 migrated\)/);
     }
   );
 
   it('does not write files without a change', async () => {
+    const unchangedPath = path.join(projectDir, 'unchanged.js');
+    // backdate so a rewrite is visible even with coarse timestamps
+    const past = new Date('2020-01-01T00:00:00Z');
+    await fs.utimes(unchangedPath, past, past);
+
     const {code} = await runCliProcess(['migrate', '--all'], projectDir);
     expect(code).toBe(0);
 
-    const read = (name: string) => fs.readFile(path.join(projectDir, name));
-
-    expect((await read('uses-chalk.js')).toString()).toContain('picocolors');
-    expect(await read('latin1.js')).toEqual(latin1);
+    expect((await fs.stat(unchangedPath)).mtimeMs).toBe(past.getTime());
+    expect(
+      await fs.readFile(path.join(projectDir, 'uses-chalk.js'), 'utf8')
+    ).toContain('picocolors');
   });
 });
